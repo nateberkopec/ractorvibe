@@ -1,0 +1,45 @@
+#!/usr/bin/env ruby
+
+require_relative "../lib/ractor_server"
+require "rack"
+
+config_file = ARGV[0] || "config.ru"
+
+unless File.exist?(config_file)
+  puts "Error: Config file '#{config_file}' not found"
+  puts
+  puts "Usage: ractor_server [config.ru]"
+  puts
+  puts "Options:"
+  puts "  -h, --host HOST      Host to bind (default: 0.0.0.0)"
+  puts "  -p, --port PORT      Port to listen on (default: 8080)"
+  puts "  -t, --threads MIN:MAX  Thread pool size (default: 0:5)"
+  exit 1
+end
+
+options = {
+  host: "0.0.0.0",
+  port: 8080,
+  min_threads: 0,
+  max_threads: 5
+}
+
+ARGV.each_with_index do |arg, i|
+  case arg
+  when "-h", "--host"
+    options[:host] = ARGV[i + 1]
+  when "-p", "--port"
+    options[:port] = ARGV[i + 1].to_i
+  when "-t", "--threads"
+    min, max = ARGV[i + 1].split(":").map(&:to_i)
+    options[:min_threads] = min
+    options[:max_threads] = max
+  end
+end
+
+puts "Loading Rack application from #{config_file}..."
+rack_app, _options = Rack::Builder.parse_file(config_file)
+
+puts "Starting RactorServer..."
+server = RactorServer::Server.new(rack_app, options)
+server.run

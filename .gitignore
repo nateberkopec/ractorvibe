@@ -1,0 +1,5 @@
+puma/
+Gemfile.lock
+*.gem
+.bundle/
+vendor/
